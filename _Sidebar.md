@@ -2,6 +2,7 @@
 
 **Guide**
 - [[Getting Started]]
+- [[Reading the MRZ]]
 - [[Reading a Document]]
 - [[Passive Authentication]]
 - [[Offline Chip Dumps]]

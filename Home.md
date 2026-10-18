@@ -23,6 +23,7 @@ Console.WriteLine(document.PassiveAuthentication?.IsValid == true ? "GENUINE" : 
 | Page | What it covers |
 |---|---|
 | [[Getting Started]] | Install, supported readers and platforms, a first read |
+| [[Reading the MRZ]] | OCR from a photo, typed fields, parsing the MRZ fields |
 | [[Reading a Document]] | The MRZ key for TD1 / TD3, read options, PACE and BAC, the result |
 | [[Passive Authentication]] | CSCA certificates and master lists, what `IsValid` means |
 | [[Offline Chip Dumps]] | Saving the raw chip files and parsing them without a reader |

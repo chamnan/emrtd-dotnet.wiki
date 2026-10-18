@@ -28,7 +28,7 @@ foreach (string reader in PcscTransport.ListReaders()) Console.WriteLine(reader)
 ## A first read
 
 You need the MRZ of the document: the two or three lines of `<`-padded text at the bottom of the data page
-(passport) or on the back (ID card). Type it, or read it with OCR (the repository's `MrzReader` tool does this).
+(passport) or on the back (ID card). Type it, or read it with OCR; see [[Reading the MRZ]].
 
 ```csharp
 using Emrtd;

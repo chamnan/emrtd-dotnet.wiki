@@ -69,8 +69,8 @@ DG3 (fingerprints) and DG4 (iris) are skipped: they need Extended Access Control
 from the issuing state. Other data groups (DG5–DG16) are read into `RawFiles` without parsing; data groups the
 chip refuses or does not have are left out.
 
-To parse the MRZ fields (name, nationality, sex, dates, check digits) from `document.Mrz`, use your own MRZ parser
-or the `MrzParser` in the repository's `MrzReader` project. Names keep the MRZ notation; see
+To parse the MRZ fields (name, nationality, sex, dates) from `document.Mrz`, see
+[[Reading the MRZ|Reading the MRZ#3-parsing-the-mrz-fields]]. Names keep the MRZ notation; see
 [[Names and MRZ Separators]].
 
 ## Comparing with the printed MRZ
