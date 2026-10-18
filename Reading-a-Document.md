@@ -70,7 +70,7 @@ from the issuing state. Other data groups (DG5–DG16) are read into `RawFiles` 
 chip refuses or does not have are left out.
 
 To parse the MRZ fields (name, nationality, sex, dates) from `document.Mrz`, see
-[[Reading the MRZ|Reading the MRZ#3-parsing-the-mrz-fields]]. Names keep the MRZ notation; see
+[Reading the MRZ](Reading-the-MRZ#3-parsing-the-mrz-fields). Names keep the MRZ notation; see
 [[Names and MRZ Separators]].
 
 ## Comparing with the printed MRZ
