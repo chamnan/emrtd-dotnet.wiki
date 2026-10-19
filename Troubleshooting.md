@@ -9,6 +9,15 @@
 | `TimeoutException: No document presented` | Place the document flat and still. ID cards: the antenna covers the whole card. Passports: try the data page and the cover |
 | Read stops half way (transmission error) | The document moved or the field is weak. Keep it still; use `ReadFace = false` to test with a shorter read |
 
+## MRZ OCR (`MrzReader`)
+
+| Symptom | Cause / fix |
+|---|---|
+| Exit code `3`, `Personal number` or `Composite` FAILED, the other checks OK | Usually glare or a smudge over one character. The MRZ still opens the chip; see [[Reading the MRZ]] |
+| `Document number` or a date FAILED | The key would be wrong: retake the photo flat, sharp and without glare, or type the fields |
+| Slow (several seconds) | Use the published executable, not `dotnet run`; check `--debug` for the `OCR total`; install the OCR-B model |
+| `Image too small to scale!!` / `Line cannot be recognized!!` on stderr | Tesseract warnings about tiny specks in the image; harmless |
+
 ## Access control fails
 
 | Status word / message | Cause |

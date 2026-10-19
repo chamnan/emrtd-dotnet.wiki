@@ -49,6 +49,42 @@ Exit code: `0` = all check digits OK, `2` = no MRZ found, `3` = MRZ found but so
 (This specimen's printed check digits are invalid, so it exits with `3`.) The `MRZ String` line goes straight
 into `MrzKey.FromMrz` or `EmrtdReader --mrz`.
 
+### When some check digits fail
+
+The chip key only uses the **document number**, **date of birth** and **date of expiry**. If those three pass,
+the MRZ still opens the chip even when other check digits fail. A typical case is glare over one character of
+the personal number. Here, an `8` in the ICAO specimen's personal number is read as `B`:
+
+```
+MRZ:
+  P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<
+  L898902C36UTO7408122F1204159ZE1B4226B<<<<<10
+...
+Check digits:
+  Document number : OK
+  Date of birth   : OK
+  Date of expiry  : OK
+  Personal number : FAILED
+  Composite       : FAILED
+```
+
+The exit code is `3`, but `MrzKey.FromMrz` gives the right key. Read the misread fields (here the personal number)
+from the chip's DG1 instead of the OCR. If the document number or a date fails, retake the photo: the key would
+be wrong.
+
+### Speed
+
+OCR takes about 0.2–0.8 s per photo on an Apple M3 Max; slower CPUs and x64 emulation on ARM64 take longer.
+The tool tries up to 18 crop and scale variants, 4 at a time. It stops when every check digit passes, or when two
+variants read the same best MRZ. So a photo where one check digit can never pass (glare, or a specimen with wrong
+check digits) usually stops after the first 4 variants instead of running all 18.
+
+- Run the published executable. `dotnet run --project ...` checks and rebuilds the project first, which adds
+  1.5–2 s to every call.
+- `--debug` prints each variant (crop, scale, check digits, time) and the `OCR total`.
+- Without the OCR-B model the tool falls back to `eng`, which is slower and less accurate. See the
+  [README](https://github.com/chamnan/emrtd-dotnet#mrz-reader-ocr) to download it.
+
 ### Calling `MrzReader` from your app
 
 Publish it once (`dotnet publish src/MrzReader -c Release -r win-x64 -o mrzreader`; the models in
@@ -58,7 +94,11 @@ Publish it once (`dotnet publish src/MrzReader -c Release -r win-x64 -o mrzreade
 using System.Diagnostics;
 using Emrtd;
 
-static string? ReadMrzFromImage(string mrzReaderPath, string imagePath, bool requireValidCheckDigits = true)
+/// <summary>
+/// Runs MrzReader on a photo and returns the one-line MRZ, or null when no MRZ was found or the
+/// fields the chip key needs (document number, date of birth, date of expiry) failed their check digits.
+/// </summary>
+static string? ReadMrzFromImage(string mrzReaderPath, string imagePath)
 {
     var start = new ProcessStartInfo(mrzReaderPath) { RedirectStandardOutput = true, RedirectStandardError = true };
     start.ArgumentList.Add(imagePath);
@@ -66,10 +106,15 @@ static string? ReadMrzFromImage(string mrzReaderPath, string imagePath, bool req
     string[] output = process.StandardOutput.ReadToEnd().Split('\n', StringSplitOptions.TrimEntries);
     process.WaitForExit();
 
-    // 0 = MRZ found and all check digits OK, 2 = no MRZ found, 3 = MRZ found but some check digits failed
-    if (process.ExitCode == 2 || (process.ExitCode == 3 && requireValidCheckDigits)) return null;
+    // Exit code: 0 = all check digits OK, 2 = no MRZ found, 3 = MRZ found but some check digits failed
     int index = Array.IndexOf(output, "MRZ String:");
-    return index >= 0 ? output[index + 1] : null;
+    if (process.ExitCode == 2 || index < 0) return null;
+
+    // With exit code 3, the MRZ is still usable for the chip when the three key fields passed
+    // (e.g. glare over one character of the personal number).
+    string[] keyFields = ["Document number", "Date of birth", "Date of expiry"];
+    bool keyFieldsOk = keyFields.All(field => output.Any(line => line.StartsWith(field) && line.EndsWith(": OK")));
+    return process.ExitCode == 0 || keyFieldsOk ? output[index + 1] : null;
 }
 
 string? mrz = ReadMrzFromImage(@"mrzreader\MrzReader.exe", "photo.jpg");
@@ -87,8 +132,9 @@ var document = new DocumentReader(transport).Read(key, new ReadOptions { TrustSt
 bool same = mrz.Split('|').SequenceEqual(document.Mrz);
 ```
 
-Only pass MRZs whose check digits passed: a wrong character gives a wrong key, and the chip answers `6300`
-(see [[Troubleshooting]]). Some chips block after several failed attempts.
+Only pass an MRZ whose document number and dates passed their check digits: a wrong character there gives a
+wrong key, and the chip answers `6300` (see [[Troubleshooting]]). Some chips block after several failed attempts.
+If other check digits failed, `same` is false even when the chip read worked; DG1 has the correct MRZ.
 
 Tips for the photo: the whole MRZ in frame, flat, in focus, no glare or shadow across the lines. The tool crops
 the bottom of the image, so a photo of just the MRZ side works best. `--debug` shows every OCR attempt.
